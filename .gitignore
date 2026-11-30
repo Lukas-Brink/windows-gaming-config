@@ -1,0 +1,13 @@
+# Python / ADLX runtime artifacts
+tools/.venv/
+tools/__pycache__/
+tools/baseline_backup.json
+*.pyc
+
+# Third-party PBO2 Tuner binaries (drop into profiles/pbo2-tuner/ before running -IncludePbo2Tuner)
+profiles/pbo2-tuner/*.exe
+profiles/pbo2-tuner/*.dll
+profiles/pbo2-tuner/*.sys
+profiles/pbo2-tuner/*.pdb
+profiles/pbo2-tuner/*.config
+profiles/pbo2-tuner/app.config
