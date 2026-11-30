@@ -19,7 +19,7 @@ Runs everything in Core, plus:
 - Restores **RTSS** global profile (`Limit=138`, `SyncLimiter=1`, OSD) + elevated logon task
 - Restores **Equalizer APO** `config.txt` + `PEQdB-SAMSUNG EO-IA500-15-filters.txt`
 - Restores **PBO2 Tuner** (`-30` Curve Optimizer at boot/logon/wake for AMD Ryzen CPUs) in `C:\ProgramData\PBO2-Tuner` *(note: third-party PBO2 Tuner binaries are excluded from this repository via `.gitignore`; extract `PBO2 tuner.exe` + its DLL/SYS files into `profiles\pbo2-tuner\` before running with `-IncludePbo2Tuner` or `-MyFullSetup`)*
-- Restores **OpenRGB** `memoff.orp` + logon task
+- Restores **OpenRGB** `memoff.orp`, disables `ASUS ROG Falchion (Wired)/(Wireless)` detectors in `OpenRGB.json` so keyboard RGB isn't reset, and registers the logon task
 
 ## Useful Flags (`restore.ps1`)
 | Flag | Description |

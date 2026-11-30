@@ -188,6 +188,28 @@ if ($IncludeOpenRgbMemOff) {
         if (-not (Test-Path $openRgbAppData)) { New-Item -ItemType Directory -Force -Path $openRgbAppData | Out-Null }
         Copy-Item (Join-Path $kitRoot "profiles\openrgb\memoff.orp") (Join-Path $openRgbAppData "memoff.orp") -Force
 
+        # Disable ROG Falchion HID detectors so OpenRGB --profile memoff never resets keyboard RGB
+        $openRgbJson = Join-Path $openRgbAppData "OpenRGB.json"
+        if (Test-Path $openRgbJson) {
+            $pyCmd = Get-PythonCommand
+            if ($pyCmd) {
+                & $pyCmd -c "import json; p=r'$openRgbJson'; d=json.load(open(p,encoding='utf-8')); det=d.setdefault('Detectors',{}).setdefault('detectors',{}); det['ASUS ROG Falchion (Wired)']=False; det['ASUS ROG Falchion (Wireless)']=False; json.dump(d,open(p,'w',encoding='utf-8'),indent=4)"
+                Write-Ok "Disabled ASUS ROG Falchion detectors in existing OpenRGB.json"
+            } else {
+                Write-Warn "Python not found to patch existing OpenRGB.json safely (disable ROG Falchion in OpenRGB Settings -> Supported Devices)"
+            }
+        } else {
+            @{
+                Detectors = @{
+                    detectors = @{
+                        "ASUS ROG Falchion (Wired)"    = $false
+                        "ASUS ROG Falchion (Wireless)" = $false
+                    }
+                }
+            } | ConvertTo-Json -Depth 4 | Set-Content -Path $openRgbJson -Encoding UTF8
+            Write-Ok "Created OpenRGB.json with ASUS ROG Falchion detectors disabled"
+        }
+
         $orgbAct = New-ScheduledTaskAction -Execute $openRgbExe -Argument "--profile memoff" -WorkingDirectory (Split-Path -Parent $openRgbExe)
         $orgbTrg = New-ScheduledTaskTrigger -AtLogOn
         $orgbPrn = New-ScheduledTaskPrincipal -UserId ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name) -RunLevel Highest
