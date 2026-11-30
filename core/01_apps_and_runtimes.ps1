@@ -1,14 +1,10 @@
-# Installs core runtimes and optional performance/utility apps via winget.
+# Installs all required runtimes, drivers (PawnIO), and gaming/audio utilities.
 
 param(
-    [switch]$IncludeAfterburner,
-    [switch]$IncludeRtss,
-    [switch]$IncludeOpenRgb,
-    [switch]$IncludeEqualizerApo,
     [string]$KitRoot = (Split-Path -Parent $PSScriptRoot)
 )
 
-Write-Section "Apps, Runtimes & ADLX Environment"
+Write-Section "Apps, Runtimes, PawnIO & ADLX Environment"
 
 function Install-WingetPkg {
     param([string]$Id, [string]$DisplayName)
@@ -31,7 +27,7 @@ function Install-WingetPkg {
     }
 }
 
-# Core runtimes & utilities (safe for any Windows 11 gaming PC)
+# Core runtimes & utilities
 Install-WingetPkg -Id "Microsoft.VCRedist.2015+.x64" -DisplayName "Visual C++ 2015-2022 x64"
 Install-WingetPkg -Id "Microsoft.VCRedist.2015+.x86" -DisplayName "Visual C++ 2015-2022 x86"
 Install-WingetPkg -Id "Microsoft.DirectX"           -DisplayName "DirectX End-User Runtime"
@@ -44,34 +40,34 @@ if (-not (Get-PythonCommand)) {
     Write-Skip "Python 3 already installed"
 }
 
-if ($IncludeAfterburner) { Install-WingetPkg -Id "Guru3D.Afterburner" -DisplayName "MSI Afterburner" }
-if ($IncludeRtss)        { Install-WingetPkg -Id "Guru3D.RTSS"        -DisplayName "RivaTuner Statistics Server" }
-if ($IncludeOpenRgb)     { Install-WingetPkg -Id "OpenRGB.OpenRGB"    -DisplayName "OpenRGB" }
+# Hardware/RGB/Tuning stack (PawnIO is required by OpenRGB for ENE DRAM SMBus access)
+Install-WingetPkg -Id "namazso.PawnIO"     -DisplayName "PawnIO Driver"
+Install-WingetPkg -Id "Guru3D.Afterburner" -DisplayName "MSI Afterburner"
+Install-WingetPkg -Id "Guru3D.RTSS"        -DisplayName "RivaTuner Statistics Server"
+Install-WingetPkg -Id "OpenRGB.OpenRGB"    -DisplayName "OpenRGB"
 
-# Equalizer APO is not on winget; fetch official SourceForge installer if missing
-if ($IncludeEqualizerApo) {
-    $eqDir = "$env:ProgramFiles\EqualizerAPO"
-    if (Test-Path $eqDir) {
-        Write-Skip "Equalizer APO already installed"
-    } else {
-        $eqInstaller = Join-Path $env:TEMP "EqualizerAPO-Setup.exe"
-        $eqUrl = "https://sourceforge.net/projects/equalizerapo/files/latest/download"
-        Write-Host "  Downloading Equalizer APO installer..." -ForegroundColor Gray
-        try {
-            & curl.exe -L -A "Mozilla/5.0" -o $eqInstaller $eqUrl
-            if ((Test-Path $eqInstaller) -and ((Get-Item $eqInstaller).Length -gt 1MB)) {
-                Write-Host "  Launching Equalizer APO setup (follow prompts and select your audio device)..." -ForegroundColor Yellow
-                Start-Process -FilePath $eqInstaller -Wait
-            } else {
-                Write-Warn "Equalizer APO download was incomplete; install manually from https://sourceforge.net/projects/equalizerapo/"
-            }
-        } catch {
-            Write-Warn "Could not download Equalizer APO automatically: $($_.Exception.Message)"
+# Equalizer APO (official SourceForge installer)
+$eqDir = "$env:ProgramFiles\EqualizerAPO"
+if (Test-Path $eqDir) {
+    Write-Skip "Equalizer APO already installed"
+} else {
+    $eqInstaller = Join-Path $env:TEMP "EqualizerAPO-Setup.exe"
+    $eqUrl = "https://sourceforge.net/projects/equalizerapo/files/latest/download"
+    Write-Host "  Downloading Equalizer APO installer..." -ForegroundColor Gray
+    try {
+        & curl.exe -L -A "Mozilla/5.0" -o $eqInstaller $eqUrl
+        if ((Test-Path $eqInstaller) -and ((Get-Item $eqInstaller).Length -gt 1MB)) {
+            Write-Host "  Launching Equalizer APO setup (follow prompts and select your audio device)..." -ForegroundColor Yellow
+            Start-Process -FilePath $eqInstaller -Wait
+        } else {
+            Write-Warn "Equalizer APO download was incomplete; install manually from https://sourceforge.net/projects/equalizerapo/"
         }
+    } catch {
+        Write-Warn "Could not download Equalizer APO automatically: $($_.Exception.Message)"
     }
 }
 
-# Set up local Python venv with amd-adlx if an AMD GPU is present
+# Local Python venv with amd-adlx for ADLXPybind GPU tuning
 $amdGpu = Get-PrimaryAmdGpu
 if ($amdGpu) {
     $pyExe = Get-PythonCommand
@@ -93,6 +89,4 @@ if ($amdGpu) {
     } else {
         Write-Skip "ADLX Python venv already ready"
     }
-} else {
-    Write-Skip "No AMD Radeon GPU detected; skipping amd-adlx venv setup"
 }
