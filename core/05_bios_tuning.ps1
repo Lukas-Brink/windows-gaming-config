@@ -117,10 +117,13 @@ $scewinExe  = Join-Path $scewinDir "SCEWIN_64.exe"
 
 Write-Host "  Exporting live BIOS NVRAM..." -ForegroundColor Gray
 Push-Location $scewinDir
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 try {
     & $scewinExe /o /s $backupFile 2> $exportLog | Out-Null
     $exportExit = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = $prevEap
     Pop-Location
 }
 
@@ -166,10 +169,13 @@ if ($pyExit -ne 0 -or -not (Test-Path $patchedFile)) {
 # 7. Import patched NVRAM via SCEWIN_64.exe
 Write-Host "  Importing patched BIOS NVRAM..." -ForegroundColor Gray
 Push-Location $scewinDir
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
 try {
     & $scewinExe /i /s $patchedFile 2> $importLog | Out-Null
     $importExit = $LASTEXITCODE
 } finally {
+    $ErrorActionPreference = $prevEap
     Pop-Location
 }
 
