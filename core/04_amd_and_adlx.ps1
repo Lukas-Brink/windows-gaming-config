@@ -3,8 +3,12 @@
 
 param(
     [switch]$AllowAppVsync,
-    [string]$KitRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$KitRoot = ""
 )
+
+if (-not $KitRoot) {
+    $KitRoot = Split-Path -Parent $PSScriptRoot
+}
 
 Write-Section "AMD Driver Registry & ADLXPybind Tuning"
 

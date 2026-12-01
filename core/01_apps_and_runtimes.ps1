@@ -1,8 +1,12 @@
 # Installs all required runtimes, drivers (PawnIO), and gaming/audio utilities.
 
 param(
-    [string]$KitRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$KitRoot = ""
 )
+
+if (-not $KitRoot) {
+    $KitRoot = Split-Path -Parent $PSScriptRoot
+}
 
 Write-Section "Apps, Runtimes, PawnIO & ADLX Environment"
 

@@ -7,7 +7,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$KitRoot = (Split-Path -Parent $PSScriptRoot),
+    [string]$KitRoot = "",
     [switch]$SkipMemoryTweaks,
     [switch]$DisableSvm,
     [switch]$RetrainMemory,
@@ -15,6 +15,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $KitRoot) {
+    $KitRoot = Split-Path -Parent $PSScriptRoot
+}
 . (Join-Path $KitRoot "core\helpers.ps1")
 
 # Self-elevate if launched standalone without Administrator privileges
