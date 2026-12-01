@@ -74,7 +74,13 @@ if ($missingFiles) {
     Write-Host "  SCEWIN binaries not found locally; auto-cloning DMTWEAKS/scewin..." -ForegroundColor Gray
     $tmpClone = Join-Path $env:TEMP ("scewin-clone-" + [guid]::NewGuid().ToString("N"))
     try {
-        & $gitCmd.Source clone --depth 1 "https://github.com/DMTWEAKS/scewin.git" $tmpClone 2>&1 | Out-Null
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        try {
+            & $gitCmd.Source clone --quiet --depth 1 "https://github.com/DMTWEAKS/scewin.git" $tmpClone 2>$null
+        } finally {
+            $ErrorActionPreference = $prevEap
+        }
         if ($LASTEXITCODE -ne 0) {
             Write-Warn "Failed to clone https://github.com/DMTWEAKS/scewin.git (check internet connection)"
             return
@@ -132,8 +138,14 @@ if ($SkipMemoryTweaks) { $pyArgs += "--skip-memory" }
 if ($DisableSvm)       { $pyArgs += "--disable-svm" }
 if ($RetrainMemory)    { $pyArgs += "--retrain-memory" }
 
-$pyOutput = & $pyExe @pyArgs 2>&1
-$pyExit = $LASTEXITCODE
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+try {
+    $pyOutput = & $pyExe @pyArgs 2>&1
+    $pyExit = $LASTEXITCODE
+} finally {
+    $ErrorActionPreference = $prevEap
+}
 foreach ($line in $pyOutput) {
     if ($line -match '^WARNING:|^WARN:') {
         Write-Warn "$line"
