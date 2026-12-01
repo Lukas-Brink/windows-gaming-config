@@ -1,6 +1,6 @@
 # Portable PBO2 Curve Optimizer startup task installer (no hardcoded user paths).
 param(
-    [int]$Offset = -30,
+    [int]$Offset = -25,
     [int]$PPT = 0,
     [int]$TDC = 0,
     [int]$EDC = 0,

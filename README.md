@@ -4,7 +4,7 @@
 
 ## Target Hardware & Stack
 - **Motherboard & BIOS:** MSI A520M-A PRO (`MS-7C96`, BIOS `1.L9`) — automated NVRAM tuning via AMI `SCEWIN_64.exe` + `tools/bios_tuner.py`
-- **CPU:** AMD Ryzen 7 5700X3D (`-30` all-core Curve Optimizer + `100 W / 65 A / 95 A` limits via `PBO2 tuner`)
+- **CPU:** AMD Ryzen 7 5700X3D (`-25` all-core Curve Optimizer + `100 W / 65 A / 95 A` limits via `PBO2 tuner`)
 - **RAM:** 32 GB (`2×16 GB`) Klevv `KD4AGU880-36A180Z` (`DDR4-3600` CL18-22-22-42, `1:1:1` FCLK/UCLK/MEMCLK, stabilized at `VDDP 0.900 V` / `VDDG 0.950 V`)
 - **GPU:** AMD Radeon RX 7800 XT (MSI Afterburner OC/UV/fan curve + `amd-adlx` ADLXPybind low-latency 3D/display tuning + AMD UMD/KMD registry tweaks)
 - **Display:** 144 Hz FreeSync (`24GL600F`, RTSS `138` FPS cap + `SyncLimiter=1`)
@@ -21,7 +21,7 @@
    ```powershell
    git clone https://github.com/Lukas-Brink/windows-gaming-config.git
    ```
-5. *(For `-30` CPU Curve Optimizer)* Extract `PBO2 tuner.exe` and its DLL/SYS files into `profiles\pbo2-tuner\` (third-party binaries are excluded from Git via `.gitignore`).
+5. *(For `-25` CPU Curve Optimizer)* Extract `PBO2 tuner.exe` and its DLL/SYS files into `profiles\pbo2-tuner\` (third-party binaries are excluded from Git via `.gitignore`).
 6. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
    - `01_apps_and_runtimes.ps1` automatically installs Python 3.14 & Git; `05_bios_tuning.ps1` then auto-clones `DMTWEAKS/scewin` into `profiles\scewin\`, exports live NVRAM, patches it, and imports it.
 7. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
@@ -102,7 +102,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
    - Restores MSI Afterburner (`MSIAfterburner.cfg` + RX 7800 XT profile) & logon task
    - Restores RTSS `Global` (`Limit=138`, `SyncLimiter=1`) & logon task
    - Restores Equalizer APO `config.txt` + `PEQdB-SAMSUNG EO-IA500-15-filters.txt`
-   - Installs `PBO2_Tuner_CO` (`-30` at startup/logon/wake) into `C:\ProgramData\PBO2-Tuner`
+   - Installs `PBO2_Tuner_CO` (`-25` at startup/logon/wake) into `C:\ProgramData\PBO2-Tuner`
    - Restores OpenRGB `memoff.orp`, disables `ASUS ROG Falchion` detectors in `OpenRGB.json`, and registers `OpenRGB-MemOff` logon task
 
 ---
@@ -120,7 +120,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 - `-AllowAppVsync` — Use `WFVR_OFF_UNLESS_APP_SPECIFIES` instead of `WFVR_ALWAYS_OFF`
 - `-DnsProvider Cloudflare|Quad9|Google` — Set IPv4 DNS on active NICs (default `None`)
 - `-FpsCap <int>` — Override RTSS FPS cap (default `138`)
-- `-PboOffset <int>` — Override PBO2 Curve Optimizer offset (default `-30`)
+- `-PboOffset <int>` — Override PBO2 Curve Optimizer offset (default `-25`)
 
 ### `Apply-Bios.bat` / `core/05_bios_tuning.ps1`
 - `-SkipMemoryTweaks` — Apply only CPU/fabric/bus tweaks and leave RAM voltages/timings untouched
