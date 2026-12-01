@@ -5,7 +5,7 @@
 ## Target Hardware & Stack
 - **Motherboard & BIOS:** MSI A520M-A PRO (`MS-7C96`, BIOS `1.L9`) — automated NVRAM tuning via AMI `SCEWIN_64.exe` + `tools/bios_tuner.py`
 - **CPU:** AMD Ryzen 7 5700X3D (`-30` all-core Curve Optimizer + `100 W / 65 A / 95 A` limits via `PBO2 tuner`)
-- **RAM:** 32 GB (`2×16 GB`) Klevv `KD4AGU880-36A180Z` (`DDR4-3600` CL18-22-22-42, `1:1:1` FCLK/UCLK/MEMCLK, stabilized at `VDDP 0.900 V` / `VDDG 0.950 V`)
+- **RAM:** 32 GB (`2×16 GB`) Klevv `KD4AGU880-36A180Z` (`A-XMP Profile 1` capped at **`DDR4-3200` / `1600 MHz` FCLK** `1:1:1`, `Gear Down Enabled`, `VDDP 0.900 V` / `VDDG 0.950 V` — `3600 MT/s` dual-rank threw OCCT `CPU+RAM` errors on A520M-A PRO)
 - **GPU:** AMD Radeon RX 7800 XT (MSI Afterburner OC/UV/fan curve + `amd-adlx` ADLXPybind low-latency 3D/display tuning + AMD UMD/KMD registry tweaks)
 - **Display:** 144 Hz FreeSync (`24GL600F`, RTSS `138` FPS cap + `SyncLimiter=1`)
 - **Audio:** Samsung EO-IA500 15-band PEQ (`Equalizer APO`)
@@ -15,7 +15,7 @@
 
 ## Fresh Install Steps (Full Restore)
 1. Install Windows 11, **AMD Chipset Drivers**, and **AMD Adrenalin GPU Drivers**.
-2. In BIOS (`Del`), enable **`A-XMP` → `Profile 1`** and save (`F10`) so MSI's SPD reader trains `DDR4-3600` natively.
+2. In BIOS (`Del`), enable **`A-XMP` → `Profile 1`** and save (`F10`) so MSI's SPD reader trains the XMP timings natively (the restore script will then cap frequency cleanly to `DDR4-3200` / `1600 MHz` FCLK).
 3. Turn **Windows Security → Device Security → Core Isolation → Memory Integrity (HVCI)** **Off** (and reboot if changed) — required so `SCEWIN`'s `amifldrv64.sys` driver can load.
 4. Clone this repo:
    ```powershell
@@ -42,8 +42,8 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 
 ### Step-by-Step (Recommended Order After CMOS Clear)
 1. **Enable XMP in Click BIOS first (recommended):**
-   - Reboot → tap **`Del`** → set **`A-XMP` → `Profile 1`** → **`F10`** (Save & Exit).
-   - *Why:* Enabling XMP inside MSI Click BIOS runs MSI's live SPD reader cleanly. Injecting XMP from `2667` → `3600` purely via `SCEWIN` bypasses SPD training and can cause a failed POST.
+   - Reboot → tap **`Del`** → set **`A-XMP` → `Profile 1`** (optionally set **DRAM Frequency** = **`DDR4-3200`** & **FCLK Frequency** = **`1600MHz`**, or let `Apply-Bios.bat` set them) → **`F10`** (Save & Exit).
+   - *Why:* Enabling XMP inside MSI Click BIOS runs MSI's live SPD reader cleanly. Injecting XMP from `2667` → `3200/3600` purely via `SCEWIN` bypasses SPD training and can trigger HII prompt mismatches or a failed POST.
 2. **Run `Apply-Bios.bat`:**
    - Double-click **`Apply-Bios.bat`** and accept the UAC prompt.
    - It automatically:
@@ -57,8 +57,8 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 
 ### Alternative / Edge-Case Scenarios
 - **What if XMP is NOT detected (`2667 MT/s` / JEDEC) when you run `Apply-Bios.bat`?**
-  - `bios_tuner.py` prints a `WARNING: A-XMP Profile 1 (DDR4-3600) is NOT active...` message, **safely skips** the `3600`-specific memory voltage/timing edits (`VDDP`, `VDDG`, `Power Down Enable`, `Gear Down Mode`) so it cannot cause a no-POST, and **still applies** all safe CPU/fabric/latency settings (`DF Cstates`, `Global C-state`, `CPPC`, `TSME/SMEE`, `Spread Spectrum`).
-  - Whenever you're ready for `3600 MT/s`: reboot → press `Del` → enable **`A-XMP` → `Profile 1`** → `F10` → boot Windows → run **`Apply-Bios.bat`** again to apply `VDDP 900 mV`, `VDDG 950 mV`, and `Power Down Disabled`.
+  - `bios_tuner.py` prints a `WARNING: A-XMP (or manual DDR4-3200+ OC) is NOT active...` message, **safely skips** the `DDR4-3200` frequency/voltage/timing edits (`Memory Clock Speed`, `DRAM Frequency`, `FCLK`, `UCLK`, `VDDP`, `VDDG`, `Gear Down Mode`) so it cannot cause a no-POST, and **still applies** all safe CPU/fabric/latency settings (`DF Cstates`, `Global C-state`, `CPPC`, `TSME/SMEE`, `Spread Spectrum`).
+  - Whenever you're ready for `DDR4-3200`: reboot → press `Del` → enable **`A-XMP` → `Profile 1`** → `F10` → boot Windows → run **`Apply-Bios.bat`** again to cap `DDR4-3200` / `1600 MHz` FCLK (`UCLK==MEMCLK`), `VDDP 900 mV`, and `VDDG 950 mV`.
 - **If you want CPU/latency tweaks only (leave RAM untouched):**
   ```powershell
   .\core\05_bios_tuning.ps1 -SkipMemoryTweaks
@@ -95,7 +95,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
    - Runs `adlx_tuner.py apply-low-latency` (Anti-Lag ON, SAM ON, V-Sync `WFVR_ALWAYS_OFF`, Tessellation `16X` Override, AFMF/Boost/Chill/FRTC/EnhancedSync/RIS/MLAA OFF, FreeSync ON, GPU Scaling OFF) without touching Afterburner clocks/fans
 5. **BIOS NVRAM Optimization (`core/05_bios_tuning.ps1` + `tools/bios_tuner.py`):**
    - Auto-clones `DMTWEAKS/scewin` if missing, backs up live NVRAM, and applies:
-     - **3600 MT/s Stability & Latency** *(when `A-XMP Profile 1` / `3600` is active)*: `VDDP = 900 mV` (`0.900 V`), `VDDG = 950 mV` (`0.950 V`, keeping `150 mV` headroom below `1.10 V` `VSOC`), `Gear Down Mode = Enabled`, `Power Down Enable = Disabled`, and automatic `Memory Fast Boot = Disabled` for one clean retrain whenever memory settings change
+     - **DDR4-3200 Stability & Latency** *(when `A-XMP` or `>=3200` OC is active)*: Caps speed to **`DDR4-3200`** (`Memory Clock Speed = 1600MHz`, `DRAM Frequency = DDR4-3200`), **`FCLK Frequency = 1600MHz`**, **`UCLK == MEMCLK`**, `VDDP = 900 mV` (`0.900 V`), `VDDG = 950 mV` (`0.950 V`, headroom below `1.10 V` `VSOC`), `Gear Down Mode = Enabled`, `Power Down Enable = Auto`, and automatic `Memory Fast Boot = Disabled` for one clean retrain whenever memory settings change
      - **CPU, Fabric & Bus Latency:** `DF Cstates = Disabled`, `Global C-state Control = Enabled`, `CPPC = Enabled`, `CPPC Preferred Cores = Disabled` (for smoother 1% lows on single-CCD X3D), `TSME = Disabled`, `SMEE = Disable`, `SB Clock Spread Spectrum = Disabled`, `Re-Size BAR = Enabled`, `Above 4G = Enabled`, `ASPM Support = Disabled`
      - **Virtualization:** Preserves `SVM Mode = Enabled` and `IOMMU = Auto` for WSL2/Docker/VMs (unless `-DisableSvm` is passed)
 6. **Hardware & Audio Profiles (`profiles/`):**

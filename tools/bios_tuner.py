@@ -49,15 +49,26 @@ BASE_OPTION_RULES: list[OptionRule] = [
     OptionRule("ASPM Support", "1EE", "[00]", "ASPM Support -> Disabled"),
 ]
 
-# DDR4-3600 stability & latency optimizations (applied only when A-XMP Profile 1 / 3600 is active).
+# DDR4-3200 (1600 MHz FCLK 1:1:1) stability & latency optimizations.
+# Applied when A-XMP (or manual DDR4-3200/3600 OC) is active: caps the unstable 3600 XMP
+# bin at rock-solid DDR4-3200 / 1600 MHz FCLK while preserving Gear Down and clean VDDP/VDDG.
 MEMORY_OPTION_RULES: list[OptionRule] = [
+    OptionRule("Memory Clock Speed", "63", "[30]", "Memory Clock Speed -> 1600MHz (DDR4-3200)"),
+    OptionRule("DRAM Frequency", "2A1B", "[30]", "DRAM Frequency (OC1) -> DDR4-3200"),
+    OptionRule("FCLK Frequency", "F4", "[0D]", "FCLK Frequency (CBS) -> 1600MHz"),
+    OptionRule("FCLK Frequency", "2A19", "[0D]", "FCLK Frequency (OC1) -> 1600MHz"),
+    OptionRule("UCLK DIV1 MODE", "F6", "[01]", "UCLK DIV1 MODE (CBS) -> UCLK==MEMCLK"),
+    OptionRule("UCLK DIV1 MODE", "2A1A", "[01]", "UCLK DIV1 MODE (OC1) -> UCLK==MEMCLK"),
+    OptionRule("UCLK DIV1 MODE", "2AD4", "[01]", "UCLK DIV1 MODE (OC2) -> UCLK==MEMCLK"),
+    OptionRule("UCLK DIV1 MODE", "2B57", "[01]", "UCLK DIV1 MODE (OC3) -> UCLK==MEMCLK"),
     OptionRule("Gear Down Mode", "94", "[01]", "Gear Down Mode -> Enabled"),
+    OptionRule("Gear Down Mode", "2A51", "[01]", "Gear Down Mode (OC1) -> Enabled"),
     OptionRule("Gear Down Mode", "2B03", "[01]", "Gear Down Mode (OC2) -> Enabled"),
     OptionRule("Gear Down Mode", "2B86", "[01]", "Gear Down Mode (OC3) -> Enabled"),
-    OptionRule("Power Down Enable", "95", "[00]", "Power Down Enable (CBS) -> Disabled"),
-    OptionRule("Power Down Enable", "2A53", "[00]", "Power Down Enable (OC1) -> Disabled"),
-    OptionRule("Power Down Enable", "2B05", "[00]", "Power Down Enable (OC2) -> Disabled"),
-    OptionRule("Power Down Enable", "2B88", "[00]", "Power Down Enable (OC3) -> Disabled"),
+    OptionRule("Power Down Enable", "95", "[FF]", "Power Down Enable (CBS) -> Auto"),
+    OptionRule("Power Down Enable", "2A53", "[FF]", "Power Down Enable (OC1) -> Auto"),
+    OptionRule("Power Down Enable", "2B05", "[FF]", "Power Down Enable (OC2) -> Auto"),
+    OptionRule("Power Down Enable", "2B88", "[FF]", "Power Down Enable (OC3) -> Auto"),
     OptionRule("VDDP Voltage Control", "F7", "[01]", "VDDP Voltage Control -> Manual"),
     OptionRule("VDDG Voltage Control", "F9", "[01]", "VDDG Voltage Control -> Manual"),
 ]
@@ -105,10 +116,12 @@ def get_value(block: str) -> str:
     return m.group(1).split("//", 1)[0].strip() if m else ""
 
 
-def detect_xmp_3600(blocks: list[str], newline: str) -> tuple[bool, str]:
-    """Check whether A-XMP Profile 1 / DDR4-3600 is currently active in the NVRAM dump."""
+def detect_xmp_active(blocks: list[str], newline: str) -> tuple[bool, str]:
+    """Check whether A-XMP or >=3200 MT/s memory OC is currently active in the NVRAM dump."""
     xmp_sel = ""
     freq_val = ""
+    dram_freq = ""
+    fclk_sel = ""
     for b in blocks:
         lines = b.split(newline)
         if not lines or lines[0].lstrip().startswith("//"):
@@ -118,9 +131,20 @@ def detect_xmp_3600(blocks: list[str], newline: str) -> tuple[bool, str]:
             xmp_sel = get_selected_option(b)
         elif q == "Adjusted DRAM Frequency Value" and tok == "F6":
             freq_val = get_value(b)
-    is_3600 = ("Profile 1" in xmp_sel) or ("3600" in freq_val)
-    detail = f"A-XMP={xmp_sel or 'unknown'}, AdjustedDRAM={freq_val or 'unknown'}"
-    return is_3600, detail
+        elif q == "DRAM Frequency" and tok == "2A1B":
+            dram_freq = get_selected_option(b)
+        elif q == "FCLK Frequency" and tok == "F4":
+            fclk_sel = get_selected_option(b)
+    is_active = (
+        ("Profile" in xmp_sel)
+        or any(s in dram_freq for s in ("3200", "3333", "3466", "3600"))
+        or any(s in freq_val for s in ("3200", "3333", "3466", "3600"))
+    )
+    detail = (
+        f"A-XMP={xmp_sel or 'unknown'}, DRAM={dram_freq or 'unknown'}, "
+        f"FCLK={fclk_sel or 'unknown'}, AdjustedDRAM={freq_val or 'unknown'}"
+    )
+    return is_active, detail
 
 
 def set_block_option(block: str, newline: str, want_prefix: str) -> tuple[str, bool, bool]:
@@ -250,19 +274,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Patch exported SCEWIN NVRAM script.")
     parser.add_argument("--input", required=True, help="Path to exported nvram.txt")
     parser.add_argument("--output", required=True, help="Path to write patched nvram.txt")
-    parser.add_argument("--skip-memory", action="store_true", help="Skip DDR4-3600 voltage/timing tweaks")
+    parser.add_argument("--skip-memory", action="store_true", help="Skip DDR4-3200 stability/voltage tweaks")
     parser.add_argument("--disable-svm", action="store_true", help="Disable SVM Mode (virtualization)")
     parser.add_argument("--retrain-memory", action="store_true", help="Force Memory Fast Boot = Disabled")
     parser.add_argument("--dry-run", action="store_true", help="Analyze without writing output")
     args = parser.parse_args()
 
-    with open(args.input, "r", encoding="utf-8", errors="replace", newline="") as f:
+    # SCEWIN exports contain single-byte extended characters (latin-1); preserve exact bytes on round-trip.
+    with open(args.input, "r", encoding="latin-1", newline="") as f:
         raw = f.read()
 
     newline = "\r\n" if "\r\n" in raw else "\n"
     blocks = raw.split(newline + newline)
 
-    is_xmp_3600, xmp_detail = detect_xmp_3600(blocks, newline)
+    is_xmp_active, xmp_detail = detect_xmp_active(blocks, newline)
     print(f"Detected memory state: {xmp_detail}")
 
     opt_rules = list(BASE_OPTION_RULES)
@@ -274,24 +299,36 @@ def main() -> int:
 
     if args.skip_memory:
         print("Skipping memory stability/latency tweaks (--skip-memory).")
-    elif is_xmp_3600:
+    elif is_xmp_active:
         opt_rules.extend(MEMORY_OPTION_RULES)
         val_rules.extend(MEMORY_VALUE_RULES)
         mem_applied = True
     else:
         print(
-            "WARNING: A-XMP Profile 1 (DDR4-3600) is NOT active in this export. "
-            "Skipping VDDP/VDDG/Power Down memory tweaks to avoid a failed POST. "
+            "WARNING: A-XMP (or manual DDR4-3200+ OC) is NOT active in this export. "
+            "Skipping DDR4-3200 frequency/voltage tweaks to avoid a failed POST. "
             "Enable A-XMP Profile 1 in MSI Click BIOS first, then re-run Apply-Bios.bat."
         )
 
     new_blocks, mod_idx, changes, warnings = apply_rules(blocks, newline, opt_rules, val_rules)
 
-    # Set Memory Fast Boot: disable for one clean retrain if memory voltages/timings changed
+    # Set Memory Fast Boot: disable for one clean retrain if memory frequency/voltages changed
     # or --retrain-memory was passed; otherwise keep Enabled once memory is tuned.
     if mem_applied or args.retrain_memory:
         mem_changed = any(
-            any(k in ch for k in ("VDDP", "VDDG", "Power Down", "Gear Down"))
+            any(
+                k in ch
+                for k in (
+                    "Memory Clock",
+                    "DRAM Frequency",
+                    "FCLK",
+                    "UCLK",
+                    "VDDP",
+                    "VDDG",
+                    "Power Down",
+                    "Gear Down",
+                )
+            )
             for ch in changes
         )
         fb_rule = FAST_BOOT_DISABLE if (args.retrain_memory or mem_changed) else FAST_BOOT_ENABLE
@@ -319,7 +356,7 @@ def main() -> int:
 
     if not args.dry_run:
         os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-        with open(args.output, "w", encoding="utf-8", newline="") as f:
+        with open(args.output, "w", encoding="latin-1", newline="") as f:
             f.write((newline + newline).join(new_blocks))
         print(f"Wrote patched NVRAM script to: {args.output}")
 
