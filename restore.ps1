@@ -15,9 +15,11 @@ param(
     [switch]$SkipWindowsTuning,
     [switch]$SkipInputNetwork,
     [switch]$SkipAmdAdlx,
+    [switch]$SkipBios,
 
     [switch]$EnableHAGS,
     [switch]$AllowAppVsync,
+    [switch]$DisableSvm,
     [ValidateSet('None', 'Cloudflare', 'Quad9', 'Google')]
     [string]$DnsProvider = 'None',
     [int]$FpsCap = 138,
@@ -64,6 +66,11 @@ if (-not $SkipInputNetwork) {
 # Step 4: AMD Driver + ADLXPybind
 if (-not $SkipAmdAdlx) {
     & (Join-Path $kitRoot "core\04_amd_and_adlx.ps1") -AllowAppVsync:$AllowAppVsync -KitRoot $kitRoot
+}
+
+# Step 5: BIOS NVRAM Optimization (SCEWIN + bios_tuner.py)
+if (-not $SkipBios) {
+    & (Join-Path $kitRoot "core\05_bios_tuning.ps1") -KitRoot $kitRoot -DisableSvm:$DisableSvm
 }
 
 # Step 5: MSI Afterburner

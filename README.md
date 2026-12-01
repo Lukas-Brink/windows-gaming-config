@@ -3,22 +3,76 @@
 > **Note:** This repository is built **specifically for my own desktop hardware and fresh-install workflow** (full restore out of the box), not as a generic public preset.
 
 ## Target Hardware & Stack
-- **CPU:** AMD Ryzen 7 5700X3D (`-30` all-core Curve Optimizer via `PBO2 tuner`)
+- **Motherboard & BIOS:** MSI A520M-A PRO (`MS-7C96`, BIOS `1.L9`) — automated NVRAM tuning via AMI `SCEWIN_64.exe` + `tools/bios_tuner.py`
+- **CPU:** AMD Ryzen 7 5700X3D (`-30` all-core Curve Optimizer + `100 W / 65 A / 95 A` limits via `PBO2 tuner`)
+- **RAM:** 32 GB (`2×16 GB`) Klevv `KD4AGU880-36A180Z` (`DDR4-3600` CL18-22-22-42, `1:1:1` FCLK/UCLK/MEMCLK, stabilized at `VDDP 0.900 V` / `VDDG 0.950 V`)
 - **GPU:** AMD Radeon RX 7800 XT (MSI Afterburner OC/UV/fan curve + `amd-adlx` ADLXPybind low-latency 3D/display tuning + AMD UMD/KMD registry tweaks)
 - **Display:** 144 Hz FreeSync (`24GL600F`, RTSS `138` FPS cap + `SyncLimiter=1`)
 - **Audio:** Samsung EO-IA500 15-band PEQ (`Equalizer APO`)
 - **RGB:** `ENE DRAM` `memoff.orp` via `OpenRGB` + `PawnIO` driver (`ASUS ROG Falchion` HID detectors disabled so keyboard RGB is untouched)
 
-## Fresh Install Steps
+---
+
+## Fresh Install Steps (Full Restore)
 1. Install Windows 11, **AMD Chipset Drivers**, and **AMD Adrenalin GPU Drivers**.
-2. Clone this repo:
+2. In BIOS (`Del`), enable **`A-XMP` → `Profile 1`** and save (`F10`) so MSI's SPD reader trains `DDR4-3600` natively.
+3. Turn **Windows Security → Device Security → Core Isolation → Memory Integrity (HVCI)** **Off** (and reboot if changed) — required so `SCEWIN`'s `amifldrv64.sys` driver can load.
+4. Clone this repo:
    ```powershell
    git clone https://github.com/Lukas-Brink/windows-gaming-config.git
    ```
-3. *(For `-30` CPU Curve Optimizer)* Extract `PBO2 tuner.exe` and its DLL/SYS files into `profiles\pbo2-tuner\` (third-party binaries are excluded from Git via `.gitignore`).
-4. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
-5. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
-6. Reboot Windows.
+5. *(For `-30` CPU Curve Optimizer)* Extract `PBO2 tuner.exe` and its DLL/SYS files into `profiles\pbo2-tuner\` (third-party binaries are excluded from Git via `.gitignore`).
+6. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
+   - `01_apps_and_runtimes.ps1` automatically installs Python 3.14 & Git; `05_bios_tuning.ps1` then auto-clones `DMTWEAKS/scewin` into `profiles\scewin\`, exports live NVRAM, patches it, and imports it.
+7. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
+8. **Reboot Windows.**
+
+---
+
+## Standalone BIOS Re-Apply (`Apply-Bios.bat`) — After Clear CMOS or BIOS Update
+
+Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared or you update the BIOS and want to re-apply only the BIOS optimizations without re-running the full Windows restore.
+
+### Prerequisites (for Standalone `Apply-Bios.bat`)
+1. **Administrator privileges** (`Apply-Bios.bat` / `05_bios_tuning.ps1` self-prompts via UAC).
+2. **Python 3.10+** available in `PATH` or `tools\.venv\` (used by `tools/bios_tuner.py`).
+3. **Git** available in `PATH` *(used to auto-clone `SCEWIN_64.exe`, `amifldrv64.sys`, and `amigendrv64.sys` from [`DMTWEAKS/scewin`](https://github.com/DMTWEAKS/scewin) into `profiles\scewin\` on first run — or place those three files there manually for offline use)*.
+4. **Memory Integrity (HVCI) = OFF** in **Windows Security → Device Security → Core Isolation details** (otherwise Windows blocks `amifldrv64.sys`).
+5. **MSI A520M-A PRO** motherboard (the script verifies `Win32_BaseBoard.Product` so it won't touch another PC by accident).
+
+### Step-by-Step (Recommended Order After CMOS Clear)
+1. **Enable XMP in Click BIOS first (recommended):**
+   - Reboot → tap **`Del`** → set **`A-XMP` → `Profile 1`** → **`F10`** (Save & Exit).
+   - *Why:* Enabling XMP inside MSI Click BIOS runs MSI's live SPD reader cleanly. Injecting XMP from `2667` → `3600` purely via `SCEWIN` bypasses SPD training and can cause a failed POST.
+2. **Run `Apply-Bios.bat`:**
+   - Double-click **`Apply-Bios.bat`** and accept the UAC prompt.
+   - It automatically:
+     1. Clones `DMTWEAKS/scewin` into `profiles\scewin\` if `SCEWIN_64.exe` is missing.
+     2. Exports your live NVRAM to `profiles\scewin\backups\nvram_backup_<timestamp>.txt`.
+     3. Patches target settings via `tools\bios_tuner.py` and validates every block.
+     4. Imports `profiles\scewin\nvram_patched.txt` via `SCEWIN_64.exe` (skipping the import if everything is already applied).
+3. **Reboot Windows.**
+   - If memory voltages/timings changed (`Memory Fast Boot` is automatically set to `Disabled` for one cycle), the first POST will take **~5–15 seconds longer** while DDR4 retrains cleanly.
+   - *(Optional)* Once back in Windows, run `Apply-Bios.bat` a second time (or skip if happy) — when no memory timings/voltages need changing, it flips `Memory Fast Boot` back to `Enabled` for faster cold boots.
+
+### Alternative / Edge-Case Scenarios
+- **What if XMP is NOT detected (`2667 MT/s` / JEDEC) when you run `Apply-Bios.bat`?**
+  - `bios_tuner.py` prints a `WARNING: A-XMP Profile 1 (DDR4-3600) is NOT active...` message, **safely skips** the `3600`-specific memory voltage/timing edits (`VDDP`, `VDDG`, `Power Down Enable`, `Gear Down Mode`) so it cannot cause a no-POST, and **still applies** all safe CPU/fabric/latency settings (`DF Cstates`, `Global C-state`, `CPPC`, `TSME/SMEE`, `Spread Spectrum`).
+  - Whenever you're ready for `3600 MT/s`: reboot → press `Del` → enable **`A-XMP` → `Profile 1`** → `F10` → boot Windows → run **`Apply-Bios.bat`** again to apply `VDDP 900 mV`, `VDDG 950 mV`, and `Power Down Disabled`.
+- **If you want CPU/latency tweaks only (leave RAM untouched):**
+  ```powershell
+  .\core\05_bios_tuning.ps1 -SkipMemoryTweaks
+  ```
+- **If Memory Integrity (HVCI) is ON:**
+  - `05_bios_tuning.ps1` detects HVCI, prints a warning, and skips cleanly without failing the rest of `Restore.bat`. Turn **Memory Integrity** Off in Windows Security, reboot, and run `Apply-Bios.bat`.
+- **If Python or Git is missing during standalone `Apply-Bios.bat`:**
+  - Install them with `winget install Python.Python.3.14` / `winget install Git.Git` (or run `Restore.bat` without `-SkipApps`), or drop `SCEWIN_64.exe`, `amifldrv64.sys`, and `amigendrv64.sys` manually into `profiles\scewin\`.
+- **If a memory change fails to POST (`No-POST` recovery on A520M-A PRO):**
+  - The A520M-A PRO has no rear Clear CMOS button. Power off completely, unplug the PSU cable, press the case power button once to drain capacitors, and short the two **`JBAT1`** pins (bottom-right of the motherboard) with a screwdriver for 5–10 seconds.
+- **If you don't need WSL2 / Docker / VMs and want VBS off:**
+  - By default `SVM Mode` (`Enabled`) and `IOMMU` (`Auto`) are preserved for programming/virtualization. Pass **`-DisableSvm`** (`.\core\05_bios_tuning.ps1 -DisableSvm` or `.\restore.ps1 -DisableSvm`) to disable `SVM Mode`.
+
+---
 
 ## What `Restore.bat` / `restore.ps1` Does
 1. **Installs Runtimes, Drivers & Tools (`core/01_apps_and_runtimes.ps1`):**
@@ -39,17 +93,37 @@
 4. **AMD Driver & ADLXPybind (`core/04_amd_and_adlx.ps1` + `tools/adlx_tuner.py`):**
    - Sets `PP_SclkDeepSleepDisable=1`, `TFQ="2"`, `SurfaceFormatReplacements="1"`, `ShaderCache="1"`, `AntiStuttering="1"`
    - Runs `adlx_tuner.py apply-low-latency` (Anti-Lag ON, SAM ON, V-Sync `WFVR_ALWAYS_OFF`, Tessellation `16X` Override, AFMF/Boost/Chill/FRTC/EnhancedSync/RIS/MLAA OFF, FreeSync ON, GPU Scaling OFF) without touching Afterburner clocks/fans
-5. **Hardware & Audio Profiles (`profiles/`):**
+5. **BIOS NVRAM Optimization (`core/05_bios_tuning.ps1` + `tools/bios_tuner.py`):**
+   - Auto-clones `DMTWEAKS/scewin` if missing, backs up live NVRAM, and applies:
+     - **3600 MT/s Stability & Latency** *(when `A-XMP Profile 1` / `3600` is active)*: `VDDP = 900 mV` (`0.900 V`), `VDDG = 950 mV` (`0.950 V`, keeping `150 mV` headroom below `1.10 V` `VSOC`), `Gear Down Mode = Enabled`, `Power Down Enable = Disabled`, and automatic `Memory Fast Boot = Disabled` for one clean retrain whenever memory settings change
+     - **CPU, Fabric & Bus Latency:** `DF Cstates = Disabled`, `Global C-state Control = Enabled`, `CPPC = Enabled`, `CPPC Preferred Cores = Disabled` (for smoother 1% lows on single-CCD X3D), `TSME = Disabled`, `SMEE = Disable`, `SB Clock Spread Spectrum = Disabled`, `Re-Size BAR = Enabled`, `Above 4G = Enabled`, `ASPM Support = Disabled`
+     - **Virtualization:** Preserves `SVM Mode = Enabled` and `IOMMU = Auto` for WSL2/Docker/VMs (unless `-DisableSvm` is passed)
+6. **Hardware & Audio Profiles (`profiles/`):**
    - Restores MSI Afterburner (`MSIAfterburner.cfg` + RX 7800 XT profile) & logon task
    - Restores RTSS `Global` (`Limit=138`, `SyncLimiter=1`) & logon task
    - Restores Equalizer APO `config.txt` + `PEQdB-SAMSUNG EO-IA500-15-filters.txt`
    - Installs `PBO2_Tuner_CO` (`-30` at startup/logon/wake) into `C:\ProgramData\PBO2-Tuner`
    - Restores OpenRGB `memoff.orp`, disables `ASUS ROG Falchion` detectors in `OpenRGB.json`, and registers `OpenRGB-MemOff` logon task
 
-## Optional Flags (`restore.ps1`)
+---
+
+## Optional Flags
+
+### `restore.ps1`
 - `-SkipApps` — Skip `winget` / Equalizer APO / venv installation
+- `-SkipWindowsTuning` — Skip Windows/MMCSS/power/debloat tweaks
+- `-SkipInputNetwork` — Skip mouse/keyboard/NIC latency tweaks
+- `-SkipAmdAdlx` — Skip AMD UMD/KMD & ADLXPybind tuning
+- `-SkipBios` — Skip BIOS NVRAM tuning (`05_bios_tuning.ps1`)
+- `-DisableSvm` — Disable `SVM Mode` (virtualization/VBS) during BIOS tuning
 - `-EnableHAGS` — Enable Hardware-Accelerated GPU Scheduling (`HwSchMode = 2`)
 - `-AllowAppVsync` — Use `WFVR_OFF_UNLESS_APP_SPECIFIES` instead of `WFVR_ALWAYS_OFF`
 - `-DnsProvider Cloudflare|Quad9|Google` — Set IPv4 DNS on active NICs (default `None`)
 - `-FpsCap <int>` — Override RTSS FPS cap (default `138`)
 - `-PboOffset <int>` — Override PBO2 Curve Optimizer offset (default `-30`)
+
+### `Apply-Bios.bat` / `core/05_bios_tuning.ps1`
+- `-SkipMemoryTweaks` — Apply only CPU/fabric/bus tweaks and leave RAM voltages/timings untouched
+- `-RetrainMemory` — Force `Memory Fast Boot = Disabled` so the next reboot runs full DDR4 training
+- `-DisableSvm` — Disable `SVM Mode` (virtualization)
+- `-Force` — Bypass the `A520M-A PRO` motherboard check
