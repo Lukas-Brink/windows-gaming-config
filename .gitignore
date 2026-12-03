@@ -4,12 +4,9 @@ tools/__pycache__/
 tools/baseline_backup.json
 *.pyc
 
-# Third-party PBO2 Tuner binaries (drop into profiles/pbo2-tuner/ before running)
-profiles/pbo2-tuner/*.exe
-profiles/pbo2-tuner/*.dll
-profiles/pbo2-tuner/*.sys
+# PBO2 Tuner debug/doc artifacts (runtime binaries are bundled in profiles/pbo2-tuner/)
 profiles/pbo2-tuner/*.pdb
-profiles/pbo2-tuner/*.config
+profiles/pbo2-tuner/*.xml
 profiles/pbo2-tuner/app.config
 
 # Third-party AMI SCEWIN binaries & generated NVRAM dumps/logs (auto-cloned into profiles/scewin/)

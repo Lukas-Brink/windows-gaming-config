@@ -11,6 +11,8 @@
 - **Audio:** Samsung EO-IA500 15-band PEQ (`Equalizer APO`)
 - **RGB:** `ENE DRAM` `memoff.orp` via `OpenRGB` + `PawnIO` driver (`ASUS ROG Falchion` HID detectors disabled so keyboard RGB is untouched)
 
+> **Third-Party Binary Disclaimer (`profiles/pbo2-tuner/`):** This repo bundles the minimal runtime binaries for PBO2 Tuner CLI (`PBO2 tuner.exe`, `PBO2 tuner.exe.config`, `ZenStates-Core.dll`, `inpoutx64.dll`, `Newtonsoft.Json.dll`) as-is for fresh-install convenience, since the upstream project is no longer actively updated. They are third-party binaries and are not maintained by this repository.
+
 ---
 
 ## Fresh Install Steps (Full Restore)
@@ -20,7 +22,7 @@
    ```
 2. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
    - **First run (`core/00_prerequisites.ps1`):** Checks all prerequisites (`winget`, `Git`, `Python 3`, `SCEWIN` binaries, `Memory Integrity (HVCI) = OFF`, `BIOS A-XMP Profile 1`, **AMD Chipset Drivers**, **AMD Adrenalin GPU Drivers**, and **`PBO2 tuner.exe`**).
-   - If anything is missing, it offers to auto-install/configure what it can (Git, Python 3.14, `DMTWEAKS/scewin`, and disabling HVCI in the registry) and then prompts you with the remaining manual steps (e.g., installing AMD Chipset/Adrenalin drivers, extracting `PBO2 tuner.exe` into `profiles\pbo2-tuner\`, enabling **`A-XMP` → `Profile 1`** in BIOS, or rebooting for HVCI).
+   - If anything is missing, it offers to auto-install/configure what it can (Git, Python 3.14, `DMTWEAKS/scewin`, and disabling HVCI in the registry) and then prompts you with the remaining manual steps (e.g., installing AMD Chipset/Adrenalin drivers, enabling **`A-XMP` → `Profile 1`** in BIOS, or rebooting for HVCI).
    - Once all prerequisites are met, re-run **`Restore.bat`** and it proceeds straight through the full restore.
 3. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
 4. **Reboot Windows.**
