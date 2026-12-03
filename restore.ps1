@@ -12,6 +12,7 @@
 [CmdletBinding()]
 param(
     [switch]$SkipApps,
+    [switch]$SkipPrereqCheck,
     [switch]$SkipWindowsTuning,
     [switch]$SkipInputNetwork,
     [switch]$SkipAmdAdlx,
@@ -47,6 +48,14 @@ if (-not (Test-IsAdmin)) {
 Write-Host "=====================================================" -ForegroundColor Cyan
 Write-Host " Personal Windows 11 Gaming Full Restore" -ForegroundColor Cyan
 Write-Host "=====================================================" -ForegroundColor Cyan
+
+# Step 0: Prerequisites check & guided setup
+if (-not $SkipPrereqCheck) {
+    & (Join-Path $kitRoot "core\00_prerequisites.ps1") -KitRoot $kitRoot -SkipAmdAdlx:$SkipAmdAdlx -SkipBios:$SkipBios
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
 
 # Step 1: Apps, runtimes, PawnIO & ADLX venv
 if (-not $SkipApps) {

@@ -14,18 +14,16 @@
 ---
 
 ## Fresh Install Steps (Full Restore)
-1. Install Windows 11, **AMD Chipset Drivers**, and **AMD Adrenalin GPU Drivers**.
-2. In BIOS (`Del`), enable **`A-XMP` → `Profile 1`** and save (`F10`) so MSI's SPD reader trains the XMP timings natively (the restore script will then cap frequency cleanly to `DDR4-3200` / `1600 MHz` FCLK).
-3. Turn **Windows Security → Device Security → Core Isolation → Memory Integrity (HVCI)** **Off** (and reboot if changed) — required so `SCEWIN`'s `amifldrv64.sys` driver can load.
-4. Clone this repo:
+1. Install Windows 11 and clone (or download) this repo:
    ```powershell
    git clone https://github.com/Lukas-Brink/windows-gaming-config.git
    ```
-5. *(For `-30` CPU Curve Optimizer)* Extract `PBO2 tuner.exe` and its DLL/SYS files into `profiles\pbo2-tuner\` (third-party binaries are excluded from Git via `.gitignore`).
-6. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
-   - `01_apps_and_runtimes.ps1` automatically installs Python 3.14 & Git; `05_bios_tuning.ps1` then auto-clones `DMTWEAKS/scewin` into `profiles\scewin\`, exports live NVRAM, patches it, and imports it.
-7. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
-8. **Reboot Windows.**
+2. Double-click **`Restore.bat`** (or run `restore.ps1`) and accept the UAC prompt.
+   - **First run (`core/00_prerequisites.ps1`):** Checks all prerequisites (`winget`, `Git`, `Python 3`, `SCEWIN` binaries, `Memory Integrity (HVCI) = OFF`, `BIOS A-XMP Profile 1`, **AMD Chipset Drivers**, **AMD Adrenalin GPU Drivers**, and **`PBO2 tuner.exe`**).
+   - If anything is missing, it offers to auto-install/configure what it can (Git, Python 3.14, `DMTWEAKS/scewin`, and disabling HVCI in the registry) and then prompts you with the remaining manual steps (e.g., installing AMD Chipset/Adrenalin drivers, extracting `PBO2 tuner.exe` into `profiles\pbo2-tuner\`, enabling **`A-XMP` → `Profile 1`** in BIOS, or rebooting for HVCI).
+   - Once all prerequisites are met, re-run **`Restore.bat`** and it proceeds straight through the full restore.
+3. Select your playback device in Equalizer APO `Configurator.exe` when prompted.
+4. **Reboot Windows.**
 
 ---
 
@@ -75,6 +73,9 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 ---
 
 ## What `Restore.bat` / `restore.ps1` Does
+0. **Prerequisites Check & Guided Setup (`core/00_prerequisites.ps1`):**
+   - Verifies `winget`, `Git`, `Python 3`, `SCEWIN` binaries, `Memory Integrity (HVCI) = OFF`, `BIOS A-XMP Profile 1` (`>= 3200 MT/s`), AMD Chipset Drivers, AMD Adrenalin GPU Drivers, and `PBO2 tuner.exe`
+   - Auto-installs/configures what it can (`Git`, `Python 3.14`, `DMTWEAKS/scewin`, HVCI registry toggle) and prompts for any remaining manual prerequisites before applying changes
 1. **Installs Runtimes, Drivers & Tools (`core/01_apps_and_runtimes.ps1`):**
    - `VC++ 2015-2022` (x64 & x86), `DirectX End-User Runtime`, `7-Zip`, `Git`, `Python 3.14` + `amd-adlx` venv
    - `PawnIO` (`namazso.PawnIO`, required by OpenRGB for RAM SMBus control)
@@ -110,6 +111,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 ## Optional Flags
 
 ### `restore.ps1`
+- `-SkipPrereqCheck` — Skip the initial prerequisites check and guided setup (`00_prerequisites.ps1`)
 - `-SkipApps` — Skip `winget` / Equalizer APO / venv installation
 - `-SkipWindowsTuning` — Skip Windows/MMCSS/power/debloat tweaks
 - `-SkipInputNetwork` — Skip mouse/keyboard/NIC latency tweaks
