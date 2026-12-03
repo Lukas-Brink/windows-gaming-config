@@ -195,3 +195,4 @@ if ($openRgbExe) {
 Write-Host "`n=====================================================" -ForegroundColor Green
 Write-Host " Full restore complete! Reboot Windows to apply all changes." -ForegroundColor Green
 Write-Host "=====================================================" -ForegroundColor Green
+Read-Host "Press Enter to exit"
