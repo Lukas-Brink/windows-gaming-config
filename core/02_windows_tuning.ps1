@@ -73,7 +73,7 @@ Write-Ok "Enabled Game Mode and disabled Game DVR / background capture"
 
 # 7. Visual Effects (snappy animations off, crisp fonts & thumbnails kept)
 Set-RegValue -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects" -Name "VisualFXSetting" -Value 3 -Type DWord
-Set-RegValue -Path "HKCU:\Control Panel\Desktop" -Name "MenuShowDelay" -Value "0" -Type String
+Set-RegValue -Path "HKCU:\Control Panel\Desktop" -Name "MenuShowDelay" -Value "20" -Type String
 Set-RegValue -Path "HKCU:\Control Panel\Desktop" -Name "DragFullWindows" -Value "1" -Type String
 Set-RegValue -Path "HKCU:\Control Panel\Desktop" -Name "FontSmoothing" -Value "2" -Type String
 Set-RegValue -Path "HKCU:\Control Panel\Desktop\WindowMetrics" -Name "MinAnimate" -Value "0" -Type String
