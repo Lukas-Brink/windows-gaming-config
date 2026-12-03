@@ -83,7 +83,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
    - `PawnIO` (`namazso.PawnIO`, required by OpenRGB for RAM SMBus control)
    - `MSI Afterburner`, `RTSS`, `OpenRGB`, `Equalizer APO`
 2. **Windows, Power & Scheduler Tuning (`core/02_windows_tuning.ps1`):**
-   - `AMD Ryzen High Performance` power plan, PCIe ASPM Off, USB Selective Suspend Off, 100% unparked cores
+   - `Windows Balanced` power plan + `Best Performance` power mode, PCIe ASPM Off, USB Selective Suspend Off, 100% unparked cores
    - Hibernation & Fast Startup Off (`powercfg /h off`)
    - MMCSS Games priority (`SystemResponsiveness=10`, `Priority=6`, `Scheduling Category=High`, `SFIO Priority=High`)
    - `GlobalTimerResolutionRequests=1`, `PowerThrottlingOff=1`

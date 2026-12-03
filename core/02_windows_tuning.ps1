@@ -6,21 +6,45 @@ param(
 
 Write-Section "Windows Power, CPU, Scheduler & Debloat Tuning"
 
-# 1. Power Plan: prefer AMD Ryzen High Performance, else Windows High Performance
+# 1. Power Plan: Windows Balanced + Windows 11 "Best Performance" power mode (optimal for Zen 3 / 5700X3D)
 $schemes = powercfg /list | Out-String
-$ryzenHigh = "9935e61f-1661-40c5-ae2f-8495027d5d5d"
-$winHigh   = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
+$winBalanced = "381b4222-f694-41f0-9685-ff5bb260df2e"
 
-if ($schemes -match [regex]::Escape($ryzenHigh)) {
-    powercfg /setactive $ryzenHigh | Out-Null
-    Write-Ok "Power plan set to AMD Ryzen High Performance"
-} elseif ($schemes -match [regex]::Escape($winHigh)) {
-    powercfg /setactive $winHigh | Out-Null
-    Write-Ok "Power plan set to Windows High Performance"
+if ($schemes -match [regex]::Escape($winBalanced)) {
+    powercfg /setactive $winBalanced | Out-Null
+    Write-Ok "Power plan set to Windows Balanced"
 } else {
-    powercfg /duplicatescheme $winHigh | Out-Null
-    powercfg /setactive $winHigh | Out-Null
-    Write-Ok "Power plan created & set to High Performance"
+    powercfg /duplicatescheme $winBalanced | Out-Null
+    powercfg /setactive $winBalanced | Out-Null
+    Write-Ok "Power plan created & set to Windows Balanced"
+}
+
+# Set Windows 11 Power Mode overlay to "Best Performance" (DED574B5-45A0-4F42-8737-46345C09C238)
+$bestPerfOverlay = [Guid]"ded574b5-45a0-4f42-8737-46345c09c238"
+$overlaySet = $false
+try {
+    if (-not ("WinPowerOverlay" -as [type])) {
+        Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class WinPowerOverlay {
+    [DllImport("powrprof.dll", EntryPoint = "PowerSetActiveOverlayScheme")]
+    public static extern uint PowerSetActiveOverlayScheme(Guid OverlaySchemeGuid);
+}
+"@
+    }
+    if ([WinPowerOverlay]::PowerSetActiveOverlayScheme($bestPerfOverlay) -eq 0) {
+        $overlaySet = $true
+    }
+} catch {
+    $overlaySet = $false
+}
+
+if ($overlaySet) {
+    Write-Ok "Windows Power Mode set to Best Performance"
+} else {
+    Set-RegValue -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes" -Name "ActiveOverlayAcPowerScheme" -Value $bestPerfOverlay.ToString() -Type String
+    Write-Warn "Could not apply Best Performance overlay via powrprof.dll; wrote registry fallback. Verify Settings > System > Power > Power mode = Best Performance."
 }
 
 # Disable PCIe ASPM (0 = Off), disable USB selective suspend (0 = Off), unpark all cores (100%), EPP = 0
