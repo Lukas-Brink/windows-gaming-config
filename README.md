@@ -105,7 +105,7 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
    - Restores MSI Afterburner (`MSIAfterburner.cfg` + RX 7800 XT profile) & logon task
    - Restores RTSS `Global` (`Limit=138`, `SyncLimiter=1`) & logon task
    - Restores Equalizer APO `config.txt` + `PEQdB-SAMSUNG EO-IA500-15-filters.txt`
-   - Installs `PBO2_Tuner_CO` (`-30` at startup/logon/wake) into `C:\ProgramData\PBO2-Tuner`
+   - Installs `PBO2_Tuner_CO` (`-30` CO + `100 W / 65 A / 95 A` limits at startup/logon/wake) into `C:\ProgramData\PBO2-Tuner`
    - Restores OpenRGB `memoff.orp`, disables `ASUS ROG Falchion` detectors in `OpenRGB.json`, and registers `OpenRGB-MemOff` logon task
 
 ---
@@ -125,6 +125,9 @@ Use **`Apply-Bios.bat`** (or `core/05_bios_tuning.ps1`) whenever CMOS is cleared
 - `-DnsProvider Cloudflare|Quad9|Google` — Set IPv4 DNS on active NICs (default `None`)
 - `-FpsCap <int>` — Override RTSS FPS cap (default `138`)
 - `-PboOffset <int>` — Override PBO2 Curve Optimizer offset (default `-30`)
+- `-PboPpt <int>` — Override PBO2 PPT limit in watts (default `100`, `0` to leave at stock/BIOS)
+- `-PboTdc <int>` — Override PBO2 TDC limit in amps (default `65`, `0` to leave at stock/BIOS)
+- `-PboEdc <int>` — Override PBO2 EDC limit in amps (default `95`, `0` to leave at stock/BIOS)
 
 ### `Apply-Bios.bat` / `core/05_bios_tuning.ps1`
 - `-SkipMemoryTweaks` — Apply only CPU/fabric/bus tweaks and leave RAM voltages/timings untouched
