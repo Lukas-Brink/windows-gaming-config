@@ -3,7 +3,7 @@
     Personal Windows 11 Full Gaming & Low-Latency Restore Script.
 .DESCRIPTION
     Full-restore script tailored for my desktop hardware:
-      - CPU: AMD Ryzen 7 5700X3D (-30 CO + 100 W / 65 A / 95 A limits via PBO2 Tuner)
+      - CPU: AMD Ryzen 7 5700X3D (-30 CO + 88 W / 60 A / 90 A limits via PBO2 Tuner)
       - GPU: AMD Radeon RX 7800 XT (MSI Afterburner + ADLXPybind + AMD UMD/KMD)
       - Display: 144 Hz FreeSync (RTSS 138 FPS cap + SyncLimiter=1)
       - Audio: Samsung EO-IA500 PEQ (Equalizer APO)
@@ -25,9 +25,9 @@ param(
     [string]$DnsProvider = 'None',
     [int]$FpsCap = 138,
     [int]$PboOffset = -30,
-    [int]$PboPpt = 100,
-    [int]$PboTdc = 65,
-    [int]$PboEdc = 95
+    [int]$PboPpt = 88,
+    [int]$PboTdc = 60,
+    [int]$PboEdc = 90
 )
 
 $ErrorActionPreference = 'Stop'
@@ -148,7 +148,7 @@ if (Test-Path $eqConfigDir) {
     Write-Warn "Equalizer APO not installed at '$eqConfigDir'"
 }
 
-# Step 8: PBO2 Tuner (-30 CO + 100 W / 65 A / 95 A limits)
+# Step 8: PBO2 Tuner (-30 CO + 88 W / 60 A / 90 A limits)
 Write-Section "Restoring PBO2 Curve Optimizer Startup Task"
 & (Join-Path $kitRoot "profiles\pbo2-tuner\Install_Startup_Task.ps1") -Offset $PboOffset -PPT $PboPpt -TDC $PboTdc -EDC $PboEdc
 
